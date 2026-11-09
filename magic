@@ -316,7 +316,6 @@ if [ "$1" = "--print" ] || [ "$1" = "--print-preview" ]; then
         $LABEL_DIR/.venv/bin/python $LABEL_DIR/fit_label.py "$f" "$out" --quiet
         case $? in
             0) fitted+=("$out") ;;
-            3) fitted+=("$f") ;;   # ja' cabe: vai intocado, como sempre foi
             *) echo "Falha ao ajustar ${f:t}"; exit 1 ;;
         esac
     done

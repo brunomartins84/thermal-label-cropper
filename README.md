@@ -79,15 +79,22 @@ descriptors, so the queue's device URI goes stale between jobs; the watcher
 repoints it as soon as that happens, which keeps the jobs flowing without
 having to serialise them.
 
-Crops larger than the label are rotated and shrunk by `fit_label.py` before being
-sent. CUPS' own `-o fit-to-page` has no effect here — the chain ends at the
-vendor's `rastertodlabel` filter and the fitting is lost — so a 202x118mm crop
-would otherwise be printed clipped. It lands on 74% rotated, the same number
-Preview reports for that file.
+Every crop goes through `fit_label.py` before being sent: it lands centred on a
+100x150mm page, rotated when that allows a larger scale, and shrunk to leave a
+3% safety margin. CUPS' own `-o fit-to-page` has no effect here — the chain ends
+at the vendor's `rastertodlabel` filter and the fitting is lost — so a 202x118mm
+crop would otherwise be printed clipped.
 
-Crops that already fit are sent untouched. Enlarging them clipped the output:
-the printable area is smaller than the preset's nominal 100x150mm, so a 97x129mm
-crop scaled up to fill it lost its edges.
+The margin is there because the printable area is narrower than the preset's
+nominal 100x150mm, and anything reaching the edge loses it. That showed up three
+times: a 97x129mm crop scaled up to fill the nominal area, a 102x114mm one
+scaled down to exactly 100mm wide, and a 98.3mm-wide one sent untouched — all
+three came out with the sides shaved. 3% is the same figure `server.py` uses for
+the phone, where it prints clean.
+
+`fit_label.py` never enlarges. A crop smaller than the safe area keeps its own
+size and is only centred, so the placement stops depending on where the vendor
+filter decides to put it. Adjust the figure with `--margin` if the roll changes.
 
 ## Printer troubleshooting
 
