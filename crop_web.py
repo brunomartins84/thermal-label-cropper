@@ -8,7 +8,7 @@ Uso:
 Opções:
     --pages N[,N...]    Páginas a processar (padrão: todas). Ex: --pages 1,3
     --margin MM         Margem ao redor do recorte em mm (padrão: 2)
-    --gap MM            Vão mínimo entre blocos em mm (padrão: 5)
+    --gap MM            Vão mínimo entre blocos em mm (padrão: 2)
     --bridge MM         Pontes finas ignoradas em mm (padrão: 1.5)
     --threshold N       Limiar de brilho do pixel (padrão: 245)
     --sort-by-size      Ordena blocos do maior pro menor em vez de posição
@@ -34,7 +34,7 @@ def parse_args():
     p.add_argument("pdf", nargs="*", help="Arquivo(s) PDF de entrada")
     p.add_argument("--pages", help="Páginas a processar (ex: 1,3). Padrão: todas")
     p.add_argument("--margin", type=float, default=2, metavar="MM")
-    p.add_argument("--gap", type=float, default=5, metavar="MM")
+    p.add_argument("--gap", type=float, default=2, metavar="MM")
     p.add_argument("--bridge", type=float, default=1.5, metavar="MM")
     p.add_argument("--threshold", type=int, default=245, metavar="N")
     p.add_argument("--sort-by-size", action="store_true")

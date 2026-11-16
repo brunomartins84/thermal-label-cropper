@@ -59,7 +59,7 @@ def _scan_axis(mask, axis, zoom, min_gap_mm, max_bridge_mm, margin_mm, pix_w, pi
     return bands
 
 
-def detect_regions(page, zoom=3, threshold=245, min_gap_mm=5,
+def detect_regions(page, zoom=3, threshold=245, min_gap_mm=2,
                    max_bridge_mm=1.5, margin_mm=2):
     """
     Detecta blocos de conteúdo na página escaneando tanto vertical quanto

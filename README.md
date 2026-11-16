@@ -32,7 +32,7 @@ Or drop PDFs into `~/Downloads/pdf-label/` and use the `magic` helper (see below
 |---|---|---|
 | `--pages 1,3` | all | Process only specific pages |
 | `--margin MM` | 2 mm | Extra margin around each crop |
-| `--gap MM` | 5 mm | Minimum whitespace gap to separate two blocks |
+| `--gap MM` | 2 mm | Minimum whitespace gap to separate two blocks |
 | `--bridge MM` | 1.5 mm | Thin lines (borders, cut marks) smaller than this are ignored |
 | `--threshold N` | 245 | Pixel brightness below this counts as content |
 | `--sort-by-size` | off | Sort blocks largest-first instead of by position |
