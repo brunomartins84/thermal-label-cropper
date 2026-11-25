@@ -7,10 +7,26 @@ Automatically detects and crops shipping labels from PDFs for thermal printer pr
 Pass a PDF and the script detects content blocks using pixel analysis (NumPy + PyMuPDF):
 
 - **2+ blocks found** → saves each as a separate PDF (`-bloco1.pdf`, `-bloco2.pdf`, …)
-- **1 block found** → saves it as `-auto.pdf`
-- **Detection fails** → opens a browser UI so you can see the detected blocks and drag a crop rectangle manually
+- **1 block found** → saves it as `-auto.pdf`, as long as it covers no more than 85% of the page
+- **Detection fails** — no block at all, or that single block covering almost the whole page → opens a browser UI so you can see the detected blocks and drag a crop rectangle manually
 
-Detection scans both **vertically and horizontally**, so labels placed side-by-side are handled correctly.
+Detection scans both **vertically and horizontally**, so labels placed side-by-side are handled correctly — provided the whitespace between them clears `--gap`.
+
+That is why the `--gap` default is 2 mm and not something rounder. Melhor Envio
+ships a single A4 with the Correios label and the DACE side by side, 2.47 mm
+apart. At the old 5 mm default the two read as one 205 mm-wide block, and
+because it covered only 46% of the page it passed the 85% check and was saved
+as an `-auto.pdf` with no warning — twice as wide as the 100 mm roll. 2 mm sits
+above the 1.5 mm `--bridge` removal and below the real gap. 2.5 mm does not
+work: at the 3× render zoom that gap is 21 px against a 21.26 px threshold.
+
+`detector.py` carries the same default, not just the CLI. `server.py` calls
+`detect_regions(page)` with no arguments, so changing only `crop_web.py` would
+fix the Mac and leave the phone flow splitting on the old figure.
+
+The 85% check still only looks at area, so a block that is far too wide for the
+roll can slip through whenever it is short enough. Comparing the block's width
+against the roll would close that.
 
 ## Requirements
 
