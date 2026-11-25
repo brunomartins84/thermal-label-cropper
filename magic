@@ -446,6 +446,15 @@ if [ "$1" = "--fix" ]; then
 fi
 
 cd $LABEL_DIR || exit 1
+# O Homebrew sobe de versao e apaga a antiga; o .venv fica apontando pro
+# interpretador que nao existe mais e qualquer comando morria em
+# "command not found: python", sem dizer que o culpado era o venv.
+if [ ! -x .venv/bin/python ]; then
+    echo "O .venv aponta pra um python que nao existe mais (o Homebrew trocou de versao)."
+    echo "Recria com:"
+    echo "  cd $LABEL_DIR && rm -rf .venv && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    exit 1
+fi
 source .venv/bin/activate
 
 before=$(count_pdfs)

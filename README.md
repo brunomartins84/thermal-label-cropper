@@ -31,13 +31,26 @@ against the roll would close that.
 ## Requirements
 
 ```bash
-pip install pymupdf numpy flask
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
+
+Versions are pinned in `requirements.txt`, and `magic` expects to find that `.venv`
+in the repo folder.
+
+Homebrew deletes the old formula when it upgrades Python, which leaves
+`.venv/bin/python` pointing at an interpreter that no longer exists. `activate`
+says nothing about it — it only puts the directory on `PATH` — so every command
+died on `command not found: python`, with nothing pointing at the venv as the
+cause. That is what happened in Nov 2026, a few weeks after python@3.14 gave
+way to 3.15. `magic` now checks the interpreter before activating and prints
+the command that recreates the venv; recreating it is the whole fix, since the
+pins install clean on the new version.
 
 ## Usage
 
 ```bash
-python crop_web.py label.pdf
+.venv/bin/python crop_web.py label.pdf
 ```
 
 Or drop PDFs into `~/Downloads/pdf-label/` and use the `magic` helper (see below).
