@@ -263,7 +263,7 @@ before certbot ever runs. It is behind basic auth: create the password file firs
 purpose rather than serving an open PDF renderer.
 
 ```bash
-sudo htpasswd -c /etc/nginx/.htpasswd-pdf-label bruno
+sudo htpasswd -c /etc/nginx/.htpasswd-pdf-label your-user
 ```
 
 `client_max_body_size` must stay at or above `MAX_UPLOAD` in `server.py`, or
