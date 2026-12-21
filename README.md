@@ -24,6 +24,13 @@ work: at the 3× render zoom that gap is 21 px against a 21.26 px threshold.
 `detect_regions(page)` with no arguments, so changing only `crop_web.py` would
 fix the Mac and leave the phone flow splitting on the old figure.
 
+Nuvemshop breaks that approach: its labels have white gaps *inside* them wider
+than the one separating Melhor Envio's, so no single `--gap` suits both and one
+page came out as nine slices. It does place each label as one whole image,
+though. When everything printed on the page sits inside label-sized,
+non-overlapping images, each image becomes a block and the pixel scan (with
+`--gap` and `--bridge`) is skipped. Any other page goes through the scan as before.
+
 The 85% check still only looks at area, so a block that is far too wide for the
 roll can slip through whenever it is short enough. Comparing the block's width
 against the roll would close that.
@@ -243,7 +250,7 @@ page and says so.
 
 ```
 crop_web.py   # CLI entry point and page processing logic
-detector.py   # pixel-based block detection (no Flask dependency)
+detector.py   # image- and pixel-based block detection (no Flask dependency)
 app.py        # browser fallback UI (Flask)
 server.py     # web service: upload a PDF, get the crops back
 deploy/       # systemd unit and nginx site for server.py

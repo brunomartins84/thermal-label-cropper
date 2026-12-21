@@ -2,6 +2,12 @@ import numpy as np
 import fitz
 
 
+# Faixa de tamanho (mm) em que uma imagem pode ser uma etiqueta inteira, e nao
+# um logo, um codigo de barras ou o scan da pagina toda.
+LABEL_SHORT_MM = (60, 115)
+LABEL_LONG_MM = (80, 165)
+
+
 def mm_to_px(mm, zoom):
     return mm * 72 / 25.4 * zoom
 
@@ -59,6 +65,50 @@ def _scan_axis(mask, axis, zoom, min_gap_mm, max_bridge_mm, margin_mm, pix_w, pi
     return bands
 
 
+def _is_label_sized(rect):
+    short, long = sorted(rect_mm(rect))
+    return (LABEL_SHORT_MM[0] <= short <= LABEL_SHORT_MM[1]
+            and LABEL_LONG_MM[0] <= long <= LABEL_LONG_MM[1])
+
+
+def _regions_from_images(page, mask, zoom, margin_mm):
+    """
+    A Nuvemshop poe cada etiqueta na pagina como uma imagem inteira, com vaos
+    brancos internos maiores que o vao entre etiquetas de outras origens. Nao
+    ha' min_gap_mm que sirva pros dois casos, entao aqui quem separa os blocos
+    e' o contorno das imagens.
+
+    So' vale se toda a tinta da pagina estiver dentro de imagens do tamanho de
+    etiqueta, sem sobreposicao. Fora disso retorna [] e a varredura por pixel
+    decide.
+    """
+    rects = [fitz.Rect(i["bbox"]) & page.rect for i in page.get_image_info()]
+    rects = [r for r in rects if not r.is_empty and _is_label_sized(r)]
+    if not rects:
+        return []
+    for i, a in enumerate(rects):
+        if any(a.intersects(b) for b in rects[i + 1:]):
+            return []
+
+    leftover = mask.copy()
+    margin_px = mm_to_px(margin_mm, zoom)
+    regions = []
+    for r in sorted(rects, key=lambda r: (round(r.y0), r.x0)):
+        # 1px de folga pro antialiasing da borda da imagem.
+        x0, y0 = max(0, int(r.x0 * zoom) - 1), max(0, int(r.y0 * zoom) - 1)
+        x1, y1 = int(r.x1 * zoom) + 2, int(r.y1 * zoom) + 2
+        ys, xs = np.where(mask[y0:y1, x0:x1])
+        leftover[y0:y1, x0:x1] = False
+        if len(xs) == 0:
+            continue
+        ink = fitz.Rect(x0 + xs.min() - margin_px, y0 + ys.min() - margin_px,
+                        x0 + xs.max() + margin_px, y0 + ys.max() + margin_px)
+        # A margem nao passa da imagem, pra nao pegar um pedaco da vizinha.
+        regions.append(fitz.Rect(*(v / zoom for v in ink)) & r)
+
+    return [] if leftover.any() else regions
+
+
 def detect_regions(page, zoom=3, threshold=245, min_gap_mm=2,
                    max_bridge_mm=1.5, margin_mm=2):
     """
@@ -70,6 +120,10 @@ def detect_regions(page, zoom=3, threshold=245, min_gap_mm=2,
     img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
     gray = img[..., :3].mean(axis=2)
     mask = gray < threshold
+
+    regions = _regions_from_images(page, mask, zoom, margin_mm)
+    if regions:
+        return regions
 
     kwargs = dict(zoom=zoom, min_gap_mm=min_gap_mm, max_bridge_mm=max_bridge_mm,
                   margin_mm=margin_mm, pix_w=pix.width, pix_h=pix.height)
