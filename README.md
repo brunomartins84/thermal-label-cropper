@@ -198,13 +198,53 @@ development ran 1.27, and 2.0 pulls `pymupdf_layout`, `pymupdf4llm` and
 included. Pinning cut the image from 639 MB to 415 MB and silenced the
 startup errors.
 
+### First install
+
 ```bash
-git clone https://github.com/brunomartins84/thermal-label-cropper.git /srv/pdf-label
-cd /srv/pdf-label && docker compose up -d --build
+git clone https://github.com/brunomartins84/thermal-label-cropper.git /var/www/pdf-label
+cd /var/www/pdf-label
+docker build -t pdf-label .
+docker run -d --name pdf-label --restart unless-stopped \
+  -p 127.0.0.1:8000:8000 \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=256m,mode=1777 \
+  --cap-drop ALL --security-opt no-new-privileges:true \
+  --memory 512m --pids-limit 128 \
+  --health-cmd "python -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/').read()\"" \
+  --health-interval 30s --health-timeout 5s --health-retries 3 \
+  --health-start-period 10s \
+  pdf-label
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/pdf-label
 sudo ln -s /etc/nginx/sites-available/pdf-label /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+`docker-compose.yml` describes the same container, but production does not use
+it: the live one was started with the `docker run` above. Do not run
+`docker compose up` next to it, since both want the name `pdf-label` and port 8000.
+
+### Updating
+
+Pushing to GitHub does not update the server. Any change to `detector.py`,
+`server.py`, `requirements.txt` or the `Dockerfile` needs a manual deploy:
+
+```bash
+cd /var/www/pdf-label
+git pull --ff-only
+docker tag pdf-label:latest pdf-label:rollback
+docker build -t pdf-label .
+docker stop pdf-label && docker rm pdf-label
+```
+
+Then repeat the `docker run` from the first install and check that
+`docker ps` reports it as `healthy`. If it does not come up, go back to the
+previous image and repeat the `docker run`:
+
+```bash
+docker rm -f pdf-label
+docker tag pdf-label:rollback pdf-label:latest
+```
+
+### How it is locked down
 
 The container binds to `127.0.0.1:8000` only, so nginx on the host is the one
 thing facing the internet. It runs as an unprivileged user with a read-only
